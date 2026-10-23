@@ -9,6 +9,7 @@ def manhattan_distance(p1, p2):
 
 
 def part1():
+    """Return the distance to the closest intersection of two wires."""
     wire_maps = []
     for line in read_data():
         wire = set()
@@ -35,7 +36,13 @@ def part1():
     print(f"Answer for 2019 day 3 part 1: {shortest}")
 
 
-def part2():
+def both():
+    """
+    Find the closest intersection of two wires.
+
+    Part 1: Find the distance to the closest intersection.
+    Part 2: Find the minimum combined step count to an intersection.
+    """
     wire_maps = []
     for line in read_data():
         wire = {}
@@ -55,11 +62,12 @@ def part2():
                     position = position[0] + sign, position[1]
                 else:
                     position = position[0], position[1] + sign
-                wire[position] = steps
+                if position not in wire:
+                    wire[position] = steps
 
     overlaps = [x for x in wire_maps[0].keys() if x in wire_maps[1]]
     if (0, 0) in overlaps:
-        del overlaps[(0, 0)]
+        overlaps.remove((0, 0))
     shortest = min(manhattan_distance((0, 0), p) for p in overlaps)
     delay = min(wire_maps[0][k] + wire_maps[1][k] for k in overlaps)
 
@@ -69,7 +77,7 @@ def part2():
 
 
 def main():
-    return part2()
+    return both()
 
 
 expected_answers = 1285, 14228

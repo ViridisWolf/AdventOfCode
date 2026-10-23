@@ -76,7 +76,7 @@ def part2():
     output = None
     while output != 19690720:
         noun += 1
-        for verb in range(0, 99):
+        for verb in range(0, 100):
             computer = IntcodeComputer(line)
             computer.data[1] = noun
             computer.data[2] = verb
