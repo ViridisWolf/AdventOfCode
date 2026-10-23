@@ -24,7 +24,7 @@ def day1(numbers):
 def day1_part2(numbers):
     """Find the first three numbers which sum to 2020, then multiply them together."""
     for index, num1 in enumerate(numbers):
-        for index2, num2 in enumerate(numbers[index + 1:]):
+        for index2, num2 in enumerate(numbers[index + 1:], start=index):
             if num1 + num2 > 2020:
                 continue
             for num3 in numbers[index2 + 1:]:
