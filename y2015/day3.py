@@ -4,6 +4,11 @@ from AdventOfCode import read_data
 
 
 def part1():
+    """
+    Return the number of houses that Santa visits.
+
+    Santa moves one house in the direction specified by the puzzle input.
+    """
     houses = {(0, 0): 1}
     # Up is +y, right is +x.
     x, y = 0, 0
@@ -29,6 +34,11 @@ def part1():
 
 
 def part2():
+    """
+    Return the number of houses that either Santa or RoboSanta visit.
+
+    Santa and RoboSanta alternate instructions from the puzzle input.
+    """
     houses = {(0, 0): 2}
     # Up is +y, right is +x.
     location = {0: [0, 0],
@@ -48,8 +58,8 @@ def part2():
                 location[turn][0] += 1
             else:
                 raise AssertionError
-            turn ^= 1
             houses[tuple(location[turn])] = houses.get(tuple(location[turn]), 0) + 1
+            turn ^= 1
 
     # print(f"Answer for 2015 day 3 part 2: {len(houses)}")
     return len(houses)
