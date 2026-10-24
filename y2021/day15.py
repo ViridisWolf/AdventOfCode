@@ -56,8 +56,8 @@ def day15(tile_right, tile_down, part):
             resized_map.update(repeat_map(risk_map, shift_right, shift_down))
     # Update map stats.
     risk_map = resized_map
-    map_height *= tile_right
-    map_width *= tile_down
+    map_height *= tile_down
+    map_width *= tile_right
     start = Node(0, 0)
     goal = Node(map_width-1, map_height-1)
 
