@@ -59,7 +59,7 @@ def part1():
 
             if phase == 0:
                 next_active_east = set()
-                next_cucumbers = copy.deepcopy(cucumbers)
+                next_cucumbers = copy.copy(cucumbers)
                 for loc in active_east:
                     x, y = loc
                     # Most sort first so that cucumbers to the left are blocked by ones on the right.
@@ -77,7 +77,7 @@ def part1():
 
             if phase == 1:
                 next_active_south = set()
-                next_cucumbers = copy.deepcopy(cucumbers)
+                next_cucumbers = copy.copy(cucumbers)
                 for loc in sorted(active_south, key=lambda loc: loc[1]):
                     x, y = loc
                     new_loc = get_wrapped_loc((x, y+1))
