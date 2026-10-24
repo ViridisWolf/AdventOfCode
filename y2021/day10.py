@@ -5,7 +5,7 @@ import statistics
 from AdventOfCode import read_data
 
 corrupted_points_table = {')': 3, ']': 57, '}': 1197, '>': 25137}
-missing_points_table = {')': 1, ']': 2, '}': 3, '>': 4}
+missing_points_table = {'(': 1, '[': 2, '{': 3, '<': 4}
 opening_to_closing = {'(': ')', '[': ']', '{': '}', '<': '>'}
 closing_to_opening = {v: k for k, v in opening_to_closing.items()}
 
@@ -26,6 +26,7 @@ def day10():
                 if char != expected:
                     corrupted = True
                     corrupted_characters.append(char)
+                    break
             else:
                 raise AssertionError
 
@@ -33,9 +34,9 @@ def day10():
             score = 0
             # print(f"Incomplete line: {line}, with these unmatched: {stack}")
             for char in reversed(stack):
-                missing = opening_to_closing[char]
+                # missing = opening_to_closing[char]
                 score *= 5
-                score += missing_points_table[missing]
+                score += missing_points_table[char]
             missing_scores.append(score)
 
     score = 0
