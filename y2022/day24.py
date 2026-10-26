@@ -87,26 +87,24 @@ class Valley:
         return possible_locations
 
     def get_shortest_path(self, start, end, start_minute=0):
-        """ Return one of the shortest possible paths from the source to the destination. """
-        # self.get_clear.cache_clear()
-        done = None
-        stack = [[start]]
-        while stack and not done:
+        """Return the fastest time from the source to the destination."""
+        # Cache clearing isn't needed because we never re-calculate a minute, but clearing is slightly faster.
+        self.get_clear.cache_clear()
+        stack = [start]
+        minute = start_minute
+        while stack:
             next_stack = []
-            minute = start_minute + len(stack[0])
-            clear_spots = self.get_clear(minute)
-            for path in stack:
-                location = path[-1]
-                if location == end:
-                    done = path
-                    break
-                for new_location in self.get_possible_moves(location, minute):
+            clear_spots = self.get_clear(minute + 1)
+            for location in stack:
+                for new_location in self.get_possible_moves(location, minute + 1):
+                    if new_location == end:
+                        return minute + 1 - start_minute
                     if new_location in clear_spots:
                         clear_spots.remove(new_location)
-                        next_stack.append(path + [new_location])
+                        next_stack.append(new_location)
+            minute += 1
             stack = next_stack
-
-        return done
+        raise AssertionError("Unreachable code")
 
     def print(self, minute, overlay=None):
         """
@@ -134,13 +132,11 @@ class Valley:
 def day(data):
     death = Valley(data)
     path = death.get_shortest_path(death.start, death.end, start_minute=0)
-    minutes = len(path) - 1
+    minutes = path
     answer1 = minutes
 
-    path = death.get_shortest_path(death.end, death.start, start_minute=minutes)
-    minutes += len(path) - 1
-    path = death.get_shortest_path(death.start, death.end, start_minute=minutes)
-    minutes += len(path) - 1
+    minutes += death.get_shortest_path(death.end, death.start, start_minute=minutes)
+    minutes += death.get_shortest_path(death.start, death.end, start_minute=minutes)
     answer2 = minutes
 
     return answer1, answer2
