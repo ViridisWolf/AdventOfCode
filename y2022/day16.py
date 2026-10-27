@@ -4,101 +4,52 @@ import itertools
 from functools import cache
 
 from AdventOfCode import read_data
+from math import inf
 
 valves = {}
 
 
 @cache
-def get_paths(current, selectable):
+def get_all_paths(current):
     """
-    Get the paths to every selectable valve location.
-    
+    Get the path costs to every valve location (including the time to open the valve).
+
     :param current: The string name of the current valve.
-    :param valves: The frozenset of the 'valves' dict.items().
-    :param selectable: Which of the valves may be chosen as possible destinations.
-    :return: Dictionary of the paths to every valve.  Each path includes the current valve.
+    :return: Dictionary of the paths to every valve, where the value is the cost.
     """
 
     global valves
 
     # Get the paths (and thus distances) from this valve to all other valves.
-    paths = {current: [current]}
+    paths = {current: 1}  # The 1 is because it takes one minute to open a valve at the destination.
     stack = [current]
     while stack:
         valve = stack.pop()
-        path = paths[valve]
-        for tunnel in valves[valve]['tunnels']:
-            new_path = path + [tunnel]
-            if tunnel not in paths or len(paths[tunnel]) > len(new_path):
-                paths[tunnel] = new_path
+        old_cost = paths[valve]
+        for tunnel, cost in valves[valve]['tunnels'].items():
+            new_cost = old_cost + cost
+            if paths.get(tunnel, inf) > new_cost:
+                paths[tunnel] = new_cost
                 # If we've found a shorter path, we'll need to re-check everything from that node.
                 stack.append(tunnel)
-
-    # Remove any destinations which are not selectable.
-    paths = {k: v for k, v in paths.items() if k in selectable}
 
     return paths
 
 
 @cache
-def try_all_orders(start_location, available_time, targets):
+def get_paths(current, selectable):
     """
-    Try all possible orders to open the valves, and return the highest amount of pressure that can be released.
+    Get the path costs to every selectable valve location (including the time to open the valve).
 
-    :param start_location: The starting location.
-    :param available_time: The amount of time remaining.
-    :param targets: The available target valves, which must have positive flow rate.
-    :return: The highest amount of pressure that can be released.
+    :param current: The string name of the current valve.
+    :param selectable: Which of the valves may be chosen as possible destinations.
+    :return: Dictionary of the paths to every valve, where the value is the cost.
     """
+    paths = get_all_paths(current)
+    # Remove any destinations which are not selectable.
+    paths = {k: v for k, v in paths.items() if k in selectable}
 
-    # This breadth-first stack based approach is 7x faster for part 1 compared to the recursive function, but is
-    # 2.3x slower on part 2.
-
-    global valves
-
-    if not targets:
-        return 0
-
-    # done_paths = []
-    best_flow = 0
-
-    # Element format: flowed, remaining time, path (where path is a list of valve names and when they were visited)
-    current_paths = [[0, available_time, [(start_location, 0)]]]
-    while current_paths:
-        flowed, remaining_time, path_info = current_paths.pop()
-        # print(path[-1])
-        path = [x[0] for x in path_info]
-        location = path[-1]
-        # print(f"path: {path}, location: {location}")
-        # Get the paths to all closed valves.
-        dest_paths = get_paths(location, targets)
-        # Remove already visited locations.
-        dest_paths = {k: v for k, v in dest_paths.items() if k not in path}
-
-        # Go to each one, open it, and add that to the stack.
-        for dest, path_to_dest in dest_paths.items():
-            # print(dest, path_to_dest)
-            if len(path_to_dest) > remaining_time:
-                # No time to reach and open the valve.
-                new_time = 0
-            else:
-                new_flowed = flowed + valves[dest]['flow'] * (remaining_time - len(path_to_dest))
-                new_time = remaining_time - len(path_to_dest)
-
-            minute = available_time - new_time
-            if len(dest_paths) == 1 or new_time <= 1:
-                # This must be the last valve.
-                # done_paths.append((new_flowed, 0, tuple(path_info) + ((dest, minute),)))
-                best_flow = max(best_flow, new_flowed)
-            else:
-                # Throw it back on the stack.
-                assert len(dest_paths) > 1
-                assert new_time > 1
-                current_paths.append([new_flowed,
-                                      new_time,
-                                      tuple(path_info) + ((dest, minute),)])
-
-    return best_flow
+    return paths
 
 
 @cache
@@ -111,24 +62,21 @@ def get_best_flow_recursive(start_location, available_time, targets):
     :param targets: The available target valves, which must have positive flow rate.
     :return: The highest amount of pressure that can be released.
     """
-
-    # This depth-first recursive version is about 7x slower for part 1 than the breadth-first stack, but 2.3x
-    # faster for part 2.
-
     global valves
 
-    if not targets or available_time <= 1:
+    if not targets:
         return 0
 
     best_flow = 0
-
-    for destination, path in get_paths(start_location, targets).items():
-        new_time = available_time - len(path)
-        if new_time <= 1 or len(targets) == 1:
+    for destination, cost in get_paths(start_location, targets).items():
+        new_time = available_time - cost
+        if new_time <= 0:
             continue
 
         new_flowed = valves[destination]['flow'] * new_time
-        new_flowed += get_best_flow_recursive(destination, new_time, tuple(t for t in targets if t != destination))
+        if new_time >= 3:
+            # Require a time of 3+ because the first 2 minutes will be consumed moving and opening.
+            new_flowed += get_best_flow_recursive(destination, new_time, tuple([t for t in targets if t != destination]))
         best_flow = max(best_flow, new_flowed)
 
     return best_flow
@@ -157,22 +105,28 @@ def try_all_splits(start_location, available_time):
     return best
 
 
-def day(data, part):
-    global valves
+def reduce_map(valves):
+    """Take out valves with no possible flow."""
+    # Don't remove 'AA' because that's the starting node.
+    for broken in [v for v in valves.values() if v['flow'] == 0 and v['valve'] != 'AA']:
+        while broken['tunnels']:
+            # Connect the tunnels together.
+            valve1, dist1 = broken['tunnels'].popitem()
+            tunnels1 = valves[valve1]['tunnels']
+            for valve2, dist2 in broken['tunnels'].items():
+                tunnels2 = valves[valve2]['tunnels']
+                tunnels1[valve2] = min(dist1 + dist2, tunnels1.get(valve2, inf))
+                tunnels2[valve1] = min(dist1 + dist2, tunnels2.get(valve1, inf))
+            tunnels1.pop(broken['valve'])
+        valves.pop(broken['valve'])
 
+    return valves
+
+
+def day(part):
     total_minutes = 30 if part == 1 else 26
-    for line in data:
-        valve, line = line.removeprefix('Valve ').split(' ', 1)
-        flow, line = line.removeprefix('has flow rate=').split(';', 1)
-        line = line.removeprefix(' tunnels lead to valves ').removeprefix(' tunnel leads to valve ')
-        tunnels = line.split(', ')
-        valves[valve] = {'valve': valve,
-                         'flow': int(flow),
-                         'tunnels': tunnels,
-                         }
-
     if part == 1:
-        flowed = get_best_flow_recursive('AA', total_minutes, tuple(k for k, v in valves.items() if v['flow'] > 0))
+        flowed = get_best_flow_recursive('AA', total_minutes, tuple([k for k, v in valves.items() if v['flow'] > 0]))
     else:
         flowed = try_all_splits('AA', total_minutes)
 
@@ -180,9 +134,22 @@ def day(data, part):
 
 
 def main():
+    global valves
+
     data = read_data()
-    answer1 = day(data, part=1)
-    answer2 = day(data, part=2)
+    for line in data:
+        valve, line = line.removeprefix('Valve ').split(' ', 1)
+        flow, line = line.removeprefix('has flow rate=').split(';', 1)
+        line = line.removeprefix(' tunnels lead to valves ').removeprefix(' tunnel leads to valve ')
+        tunnels = {t: 1 for t in line.split(', ')}
+        valves[valve] = {'valve': valve,
+                         'flow': int(flow),
+                         'tunnels': tunnels,
+                         }
+    valves = reduce_map(valves)
+
+    answer1 = day(part=1)
+    answer2 = day(part=2)
     return answer1, answer2
 
 
