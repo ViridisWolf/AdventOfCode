@@ -82,8 +82,8 @@ def parts(data, step_min=0, step_max=3):
             if next_loss == inf:
                 # Out of bounds.
                 continue
-            if cur_direction != next_dir and current['steps'] < step_min:
-                # Can't turn yet.
+            if cur_direction != next_dir and 0 < current['steps'] < step_min:
+                # Can't turn yet, but zero steps means that we haven't started and don't have a direction yet.
                 continue
             if next_steps > step_max:
                 # Can't do another consecutive step in this direction.
